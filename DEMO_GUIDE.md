@@ -1,12 +1,115 @@
-# Live Demo Guide: Local Repository Testing Agent
+# Teammate Setup & Live Demo Guide: Local Repository Testing Agent
 
-This step-by-step script walks through a complete live demonstration using the external **OrderPulse** project (`..\orderpulse_demo\orderpulse`), showing how the **Local Repository Testing Agent** uncovers dormant edge-case, contract, and stateful bugs in a project whose normal execution and existing tests appear green.
+This guide has two parts:
+- **Part 1 — Teammate Setup:** How to clone/pull **both** the main testing-agent repository and the external **OrderPulse** demo repository, install dependencies, and verify everything works on your machine.
+- **Part 2 — Live Demo Script:** Step-by-step commands, expected outputs, and spoken dialogues for presenting the live demo.
+
+---
+
+# Part 1: Teammate Setup (Clone, Pull & Run)
+
+## 1. Prerequisites
+
+Before starting, make sure you have:
+- **Python 3.10+** (`python --version`)
+- **Node.js 18+** (`node --version` — needed for scanning JavaScript/TypeScript projects)
+- **Git** (`git --version`)
+
+---
+
+## 2. Clone Both Repositories Side-by-Side
+
+Create or open a workspace folder (for example, `projects\`) and clone **both** repositories into that same parent folder:
+
+```powershell
+# 1. Clone the main Local Repository Testing Agent repo
+git clone https://github.com/dheekshanaveen/Autonomous-AI-Testing-Agent-for-REST-APIs.git mini_project
+
+# 2. Clone the external OrderPulse demo repo right next to it
+git clone https://github.com/shashikiranbs2006/demo.git orderpulse_demo
+```
+
+Your folder structure should look like this:
+
+```text
+projects/
+├── mini_project/        # Main tool (Local Repository Testing Agent)
+└── orderpulse_demo/     # External target project (orderpulse & orderpulse_fixed)
+```
+
+> **Already cloned earlier?** Pull the latest updates in both folders:
+> ```powershell
+> cd mini_project
+> git pull origin main
+> cd ..\orderpulse_demo
+> git pull origin main
+> cd ..\mini_project
+> ```
+
+---
+
+## 3. Set Up the Environment & Install Dependencies
+
+Navigate into `mini_project` and create the Python virtual environment.
+
+### Windows (PowerShell)
+
+```powershell
+cd mini_project
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+.\venv\Scripts\Activate.ps1
+
+# Install required packages
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+> **If PowerShell blocks script activation**, run this once for the current terminal session:
+> ```powershell
+> Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+> ```
+
+### Linux / macOS (Bash / Zsh)
+
+```bash
+cd mini_project
+
+python3 -m venv venv
+source venv/bin/activate
+
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+---
+
+## 4. Quick Sanity Check
+
+Verify the CLI and internal test suite work on your machine before presenting:
+
+```powershell
+# Check CLI help
+python -m local_agent --help
+
+# Run the unit & integration test suite (26 tests)
+pytest -v
+```
+
+---
+
+# Part 2: Live Demo Script (Step-by-Step With Dialogues)
+
+This walkthrough uses the external **OrderPulse** project (`..\orderpulse_demo\orderpulse`) to show how the **Local Repository Testing Agent** uncovers dormant edge-case, contract, and stateful bugs in a project whose normal execution and existing tests appear green.
 
 ---
 
 ## Pre-Demo Setup (30 Seconds Before Presenting)
 
-Open PowerShell in the `mini_project` root directory, activate the virtual environment, and clear any previous demo output folder so the scan generates fresh files live:
+Open PowerShell in `mini_project`, ensure the virtual environment is active, and clear any previous demo output folder so the scan generates fresh files live:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -14,7 +117,7 @@ Remove-Item ..\orderpulse_demo\scan_output_orderpulse -Recurse -Force -ErrorActi
 Remove-Item ..\orderpulse_demo\scan_output_gap -Recurse -Force -ErrorAction SilentlyContinue
 ```
 
-> **Tip:** Have `C:\Users\Shashi kiran\Grinding\orderpulse_demo\orderpulse` open in a second VS Code window or File Explorer tab so you can show the target repository side-by-side without mixing it into `mini_project`.
+> **Tip:** Open `..\orderpulse_demo\orderpulse` in a second VS Code window or File Explorer tab so you can show the target repository side-by-side without mixing it into `mini_project`.
 
 ---
 
@@ -108,8 +211,8 @@ Open `..\orderpulse_demo\scan_output_orderpulse\scan_report.md` and scroll throu
 **Run in PowerShell** (copy any `pytest` or `node --test` replay command printed by Step 4):
 
 ```powershell
-# Example (replace <test_file> with the exact filename printed in Step 4):
-pytest C:/Users/Shashi kiran/Grinding/orderpulse_demo/scan_output_orderpulse/generated_tests/<test_file>.py -v
+# Example (copy the exact pytest replay command printed in Step 4, or use relative path):
+pytest ..\orderpulse_demo\scan_output_orderpulse\generated_tests\<test_file>.py -v
 ```
 
 Or using the built-in CLI replay command:
