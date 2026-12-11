@@ -38,6 +38,11 @@ class IsolatedRunner:
 
         with tempfile.TemporaryDirectory(prefix="agent_run_") as temp_dir:
             temp_path = Path(temp_dir)
+            snapshot = temp_path / "repository"
+            shutil.copytree(repo_root, snapshot, ignore=shutil.ignore_patterns(
+                ".git", "venv", ".venv", "node_modules", "__pycache__", ".pytest_cache"))
+            config = temp_path / "pytest.ini"
+            config.write_text("[pytest]\n", encoding="utf-8")
             start_time = time.perf_counter()
 
             if language == "python":
@@ -49,17 +54,21 @@ class IsolatedRunner:
                     "-v",
                     "--tb=short",
                     "--no-header",
+                    "-c", str(config), "--rootdir", str(temp_path),
+                    "-p", "no:cacheprovider", "--confcutdir", str(test_file.parent),
                 ]
                 env = os.environ.copy()
-                env["PYTHONPATH"] = str(repo_root.resolve())
-                env["REPO_ROOT"] = str(repo_root.resolve())
+                env["PYTHONPATH"] = str(snapshot)
+                env["REPO_ROOT"] = str(snapshot)
+                env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+                env.pop("PYTEST_ADDOPTS", None)
                 env["PYTHONDONTWRITEBYTECODE"] = "1"
             else:
                 # JavaScript / TypeScript via Node's native test runner
                 cmd = [self.node_executable, "--test", str(test_file)]
                 env = os.environ.copy()
-                env["NODE_PATH"] = str(repo_root.resolve())
-                env["REPO_ROOT"] = str(repo_root.resolve())
+                env["NODE_PATH"] = str(snapshot)
+                env["REPO_ROOT"] = str(snapshot)
 
             try:
                 proc = subprocess.run(
@@ -88,9 +97,16 @@ class IsolatedRunner:
                 passed = False
                 timed_out = True
 
+            except OSError as exc:
+                return ExecutionResult(exit_code=-1, stdout="", stderr=str(exc),
+                    duration_seconds=round(time.perf_counter() - start_time, 3),
+                    passed=False, failure_type="ToolError:Launch", error_message=str(exc))
+
             failure_type, error_msg = self._extract_error_details(
                 stdout, stderr, language, timed_out
             )
+            if language == "python" and exit_code in {2, 3, 4, 5} and not (failure_type or "").startswith("SetupGap:"):
+                failure_type, error_msg = "ToolError:Collection", "Pytest could not collect or execute the generated test"
 
             return ExecutionResult(
                 exit_code=exit_code,
@@ -113,6 +129,8 @@ class IsolatedRunner:
         combined = f"{stdout}\n{stderr}"
 
         # Setup gap detection: missing packages / external modules
+        if "PermissionError:" in combined or "Access is denied" in combined:
+            return "ToolError:Permission", "Runner or host permission failure"
         if "ModuleNotFoundError:" in combined:
             m = re.search(r"ModuleNotFoundError:\s*(.*)", combined)
             return "SetupGap:ModuleNotFound", m.group(1).strip() if m else "Missing module"

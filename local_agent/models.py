@@ -17,6 +17,7 @@ class FindingStatus(str, Enum):
     LEAD = "LEAD"
     SETUP_GAP = "SETUP_GAP"
     PASSED_EXPECTED = "PASSED_EXPECTED"
+    TOOL_ERROR = "TOOL_ERROR"
 
 
 class ParameterInfo(BaseModel):

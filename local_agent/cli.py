@@ -17,6 +17,15 @@ def main() -> int:
         description="Local Repository Testing Agent: scans local repos, finds edge cases, verifies reproducible failures.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+    api_parser = subparsers.add_parser("api-scan", help="Run configured API ownership workflows in disposable copies (trusted projects).")
+    api_parser.add_argument("repo_path")
+    api_parser.add_argument("--output", "-o", required=True)
+    api_parser.add_argument("--verify-fix")
+    api_parser.add_argument("--plan", help="Reuse a frozen generated test plan")
+    api_parser.add_argument("--config", help="External project configuration file")
+    inspect_parser = subparsers.add_parser("api-inspect", help="Find framework, route and entry point candidates without executing code")
+    inspect_parser.add_argument("repo_path")
+    inspect_parser.add_argument("--output", "-o", help="Write inspection JSON outside the repository")
 
     # Subcommand: scan
     scan_parser = subparsers.add_parser("scan", help="Scan a local repository folder and generate verified findings.")
@@ -38,6 +47,29 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        if args.command == "api-inspect":
+            from local_agent.api_support import inspect_repository
+            result = inspect_repository(Path(args.repo_path).resolve())
+            content = json.dumps(result, indent=2)
+            if args.output:
+                target = Path(args.output).resolve()
+                repo = Path(args.repo_path).resolve()
+                if target == repo or repo in target.parents:
+                    raise ValueError("Inspection output must be outside the repository")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+            print(content)
+            return 0
+        if args.command == "api-scan":
+            from local_agent.api_workflow import scan_api, result_code
+            report = scan_api(args.repo_path, args.output, args.verify_fix, args.plan, args.config)
+            for check in report["checks"]:
+                print(f'{check["route"]}: {check["status"]}; fix confirmed: {check.get("fix_confirmed", "not requested")}')
+            for gap in report["setup_gaps"]:
+                print(f"Setup gap: {gap}")
+            print(f'Reports: {Path(args.output).resolve()}')
+            print(f'Source unchanged: {report["source_unchanged"]}')
+            return result_code(report)
         agent = TestingAgent(timeout_seconds=getattr(args, "timeout", 5.0))
 
         if args.command == "scan":

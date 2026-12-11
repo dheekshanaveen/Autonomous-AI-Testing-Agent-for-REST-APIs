@@ -1,0 +1,15 @@
+{
+ "targets": [
+  {"name":"faulty_store","repository":"../examples/store_api","fixed":"../examples/store_api_fixed","provenance":"authored demonstration fixture","reviewed_expected_findings":[["Object ownership","/purchases/{purchase_id}"],["response_contract","/catalog"]]},
+  {"name":"fixed_store","repository":"../examples/store_api_fixed","provenance":"authored clean control fixture","reviewed_expected_findings":[]}
+ ],
+ "external_evaluation": {
+  "status":"BLOCKED_NOT_EVALUATED",
+  "candidate":"https://github.com/10mohi6/simple-json-server",
+  "attempt":"git clone --depth 1 into reports/external/simple-json-server",
+  "observed_error":"Failed to connect to github.com:443",
+  "package_setup_error":"pip could not connect to pypi.org; Windows socket permission error 10013",
+  "docker_error":"Docker executable exists, but docker_engine named pipe and daemon are unavailable",
+  "meaning":"No successful independent project evaluation has occurred. This is a blocked attempt, not a test result or vulnerability claim."
+ }
+}

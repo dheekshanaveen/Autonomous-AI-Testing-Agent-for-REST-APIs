@@ -1,142 +1,62 @@
-# Local Repository Testing Agent
+# Local API Testing Agent
 
-An autonomous, deterministic agent that inspects a **local repository folder**, derives edge cases and unexpected input sequences, generates focused standalone regression tests, executes and replays them in an isolated environment, and delivers honest reports distinguishing verified failures from unverified leads and setup gaps.
+The active API profile tests configured object ownership, OpenAPI response contracts and schema-invalid inputs against a running local REST application. It discovers compatible create/read endpoints from OpenAPI, executes a two-user sequence in fresh disposable copies, saves redacted HTTP evidence, and reuses the frozen workflow to check a corrected revision.
 
-Supported language ecosystems: **Python** and **JavaScript/TypeScript**.
+Full implementation details, demo instructions, fabricated data, hardcoded assumptions and current limitations: [SYSTEM_GUIDE.md](SYSTEM_GUIDE.md).
 
----
+This is an initial working implementation. Accounts, launch commands and ownership policy are configured in `api-agent.json`. Discovery currently supports a collection POST and item GET that share a response schema reference. It does not automatically understand every repository or infer all business permissions.
 
-## Key Highlights & Guarantees
+## Run the before/after demonstration
 
-1. **Strict Folder Immutability:** Pre- and post-scan SHA-256 integrity verification guarantees the target repository remains 100% untouched. All generated tests and reports are written to separate output directories.
-2. **Two-Phase Deterministic Replay:** A finding is classified as a **Verified Failure** only if the generated test observes a failure on run 1 AND an independent replay run confirms and reproduces it. Flaky failures remain **Leads**.
-3. **Honest Reporting:** Zero false alarms. Missing external dependencies or network services are reported as **Setup Gaps** rather than spurious bugs.
-4. **Fix Verification:** Built-in cross-revision verification (`--verify-fix`) proves that generated regression tests fail on buggy code and pass on corrected code.
-5. **Completely Local & Zero Cost:** Works deterministically without requiring paid AI services or external SaaS accounts.
-
----
-
-## Repository Documentation
-
-- [How to Run](HOW_TO_RUN.md) — Step-by-step setup and execution guide.
-- [Live Demo Guide](DEMO_GUIDE.md) — Step-by-step presentation script and commands using OrderPulse.
-- [Project Plan](PROJECT_PLAN.md) — Goal, build order, and showcase standards.
-- [Product Requirements (PRD)](PRD.md) — Problem statement, requirements, and acceptance criteria.
-- [Component Routing](ROUTING.md) — Architectural pipeline flow from intake to reporting.
-- [Decisions](DECISIONS.md) — Architectural decision log.
-- [Assumptions](ASSUMPTIONS.md) — Working assumptions and empirical checks.
-- [Benchmark Report](benchmarks/BENCHMARK_REPORT.md) — Empirical showcase evaluation results.
-
----
-
-## Architecture Pipeline
-
-```
-[Local Folder Intake]
-        │ (Validates path, enforces read-only immutability)
-        ▼
-[Project Inventory]
-        │ (Scans manifests, AST, docstrings, type hints, test suites)
-        ▼
-[Candidate Analysis]
-        │ (Derives boundary values, malformed inputs, state transitions, contracts)
-        ▼
-[Test Generator]
-        │ (Generates standalone pytest or node:test regression files outside repo)
-        ▼
-[Isolated Runner]
-        │ (Executes in sandboxed subprocess with strict resource/timeout bounding)
-        ▼
-[Replay & Classifier]
-        │ (Two-phase replay verification: verified failure vs lead vs setup gap)
-        ▼
-[Report Writer]
-        │ (Produces markdown, JSON, and reproduction CLI commands)
-        ▼
-      [User]
-```
-
----
-
-## Installation & Setup
-
-### Prerequisites
-
-- Python 3.10+
-- Node.js 18+ (for JavaScript/TypeScript scanning using native `node:test`)
-
-### Quick Setup
+From this project folder in PowerShell:
 
 ```powershell
-# Create and activate virtual environment
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-
-# Install requirements
-pip install -r requirements.txt
+.\venv\Scripts\python.exe -m local_agent api-scan examples/store_api --output reports/api_demo --verify-fix examples/store_api_fixed
 ```
 
----
+Expected: both existing happy-path tests pass; the catalog price type violates OpenAPI; cross-user read returns HTTP 200 twice on the faulty application; the corrected application returns HTTP 403 twice while the owner's read still succeeds. The same frozen case is used for both revisions. Exit code 1 means a policy violation was found on the original, even if the corrected revision passed.
 
-## Usage Guide
+Open `reports/api_demo/api_report.md` for the explanation, source references and request evidence. `api_report.json` contains the structured data. Passwords and tokens are redacted from recorded HTTP evidence.
 
-### 1. Scan a Local Repository
-
-Scan a target repository, run isolated tests, and produce structured reports:
+Replay that saved test against the fixed project:
 
 ```powershell
-python -m local_agent scan path/to/local_repository
+.\venv\Scripts\python.exe reports/api_demo/replay.py --repo examples/store_api_fixed --plan reports/api_demo/test_plan.json --output reports/api_fixed_replay
 ```
 
-Options:
-- `--output, -o <dir>`: Custom directory for reports and generated regression tests.
-- `--timeout, -t <seconds>`: Per-test execution timeout limit in seconds (default: 5.0).
-- `--verify-fix <fixed_repo_path>`: Cross-verify that generated tests fail on the target repo and pass on a corrected revision.
+Expected exit code: 0, with a PASS result. Generated `replay.py` uses only the Python standard library; keep it beside `api_support.py` and its `test_plan.json`.
 
-### 2. Inspect Project Inventory
-
-View detected languages, manifests, source files, and code symbols:
+## Use the demo application
 
 ```powershell
-python -m local_agent inventory path/to/local_repository
+cd examples/store_api
+..\..\venv\Scripts\python.exe server.py --port 8080
 ```
 
-### 3. Replay a Generated Regression Test
+Open http://127.0.0.1:8080. Sign in as Mia, create a purchase, then sign in as Leo and retrieve that purchase ID. Repeat using `examples/store_api_fixed` on another port to see access denied. The app has a simple browser page, real HTTP requests and a SQLite store. Demo credentials are local sample data and are listed in the configuration.
 
-Replay any generated test against a repository in isolation:
+## Configuration for another API
+
+Copy the structure of `examples/store_api/api-agent.json` into your project. Set the launch command, baseline test command, health and OpenAPI paths, authentication fields, two distinct accounts, and the private resource schema and policy. `{python}` selects the agent interpreter and `{port}` selects a temporary local port. This version expects JSON bearer authentication and a JSON create/read resource. It does not install dependencies automatically.
+
+The policy is the test oracle: it states why one customer reading another customer's resource is wrong. OpenAPI supplies route and shape information; a schema-valid response may still violate that policy. Root-cause source references are candidates to inspect, not proof that every nearby line is faulty.
+
+## Verification and limits
+
+- Tests execute configured trusted project commands in disposable copies. This mode is not an OS sandbox and must not be treated as safe execution of hostile repositories.
+- Original file contents are compared before and after; ignored caches, Git metadata and virtual environments are excluded.
+- Implemented checks cover object ownership, supported OpenAPI response assertions, and missing-field, wrong-type and below-minimum input mutations. Schema support is bounded; unsupported keywords make otherwise passing protocol checks inconclusive.
+- Static framework/route inspection and a narrow FastAPI/stdlib HTTPServer launch inference are implemented through `api-inspect`. Arbitrary business rules, dependency/service setup and successful independent project evaluation remain unfinished.
+- Exit codes: 0 passed checks; 1 confirmed configured policy violation; 2 setup gap or inconclusive result.
+
+The earlier `scan`, `inventory` and `replay` commands remain available for rule-based function probes. Their repeated failures are debugging leads and should not be presented as confirmed security vulnerabilities. `legacy_rest_prototype` is archived prototype code.
+
+Install the existing Python test dependencies with `pip install -r requirements.txt`. The new API profile and sample application require no extra packages. Run the targeted verification with:
 
 ```powershell
-python -m local_agent replay path/to/generated_test.py path/to/local_repository
+.\venv\Scripts\python.exe -m pytest tests/test_api_workflow.py tests/test_runner.py tests/test_verifier.py -q
 ```
 
----
+See [MASTER_PLAN.md](MASTER_PLAN.md) for the agreed implementation direction.
 
-## Empirical Benchmark & Showcase
-
-Run the showcase evaluation across Python, JavaScript, and Unsupported benchmark projects:
-
-```powershell
-python -m benchmarks.evaluator
-```
-
-Benchmark targets:
-- `benchmarks/sample_python_repo`: Unfamiliar Python streaming engine with division-by-zero, empty collection underflow, and contract defects.
-- `benchmarks/sample_python_repo_fixed`: Corrected Python revision.
-- `benchmarks/sample_js_repo`: Unfamiliar JavaScript token processor with null dereference, contract violation, and state machine underflow.
-- `benchmarks/sample_js_repo_fixed`: Corrected JavaScript revision.
-- `benchmarks/sample_unsupported_repo`: Project with missing native drivers to evaluate honest setup gap reporting.
-
-Results are published to:
-- `benchmarks/BENCHMARK_REPORT.md`
-- `benchmarks/benchmark_results.json`
-- `benchmarks/benchmark_results.csv`
-
----
-
-## Running Automated Tests
-
-Run the full automated test suite (26 unit and integration tests):
-
-```powershell
-pytest -v
-```
+Evaluate declared fixture ground truth with `python -m evaluation.evaluate`. The latest fixture run generated eight cases, found two expected defects on the faulty store, confirmed both fixes, and found no issues on the fixed control. This is authored-fixture evidence; the blocked independent evaluation is recorded explicitly.

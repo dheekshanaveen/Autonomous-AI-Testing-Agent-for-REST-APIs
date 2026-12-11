@@ -1,0 +1,10 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><title>Order app</title>
+<style>body{font:18px system-ui;max-width:760px;margin:60px auto;background:#f6f5f0;color:#20382c}input,select,button{font:inherit;padding:10px;margin:6px}pre{white-space:pre-wrap;background:white;padding:24px;border:1px solid #ccc}button{background:#20382c;color:white;border:0;cursor:pointer}</style>
+<h1>Order app</h1><p>Sign in, create a purchase, and retrieve its details. Prices are stored in cents.</p>
+<select id="person"><option value="mia">Mia</option><option value="leo">Leo</option></select><button onclick="login()">Sign in</button><p id="identity">Not signed in</p>
+<input id="item" value="Keyboard" aria-label="Item"><input id="total" type="number" value="12000" aria-label="Total in cents"><button onclick="create()">Create purchase</button><br>
+<input id="purchase" placeholder="Purchase ID" aria-label="Purchase ID"><button onclick="read()">View purchase</button><pre id="result">Ready</pre>
+<script>let token=''; async function call(method,path,body){const response=await fetch(path,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined}); const data=await response.json();document.getElementById('result').textContent='HTTP '+response.status+'\n'+JSON.stringify(data,null,2);return data;}
+async function login(){const name=document.getElementById('person').value;const data=await call('POST','/sessions',{username:name,password:'demo-'+name});token=data.access_token||'';document.getElementById('identity').textContent=token?'Signed in as '+name:'Sign in failed';}
+async function create(){const data=await call('POST','/purchases',{item:document.getElementById('item').value,total:Number(document.getElementById('total').value)});if(data.id)document.getElementById('purchase').value=data.id;}
+async function read(){await call('GET','/purchases/'+encodeURIComponent(document.getElementById('purchase').value));}</script></html>

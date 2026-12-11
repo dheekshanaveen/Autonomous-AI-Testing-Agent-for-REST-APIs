@@ -1,0 +1,40 @@
+{
+  "start": [
+    "{python}",
+    "server.py",
+    "--port",
+    "{port}"
+  ],
+  "baseline": [
+    "{python}",
+    "test_baseline.py"
+  ],
+  "health": "/health",
+  "openapi": "/openapi.json",
+  "auth": {
+    "path": "/sessions",
+    "token_field": "access_token",
+    "identity_field": "user_id"
+  },
+  "accounts": [
+    {
+      "username": "mia",
+      "password": "demo-mia"
+    },
+    {
+      "username": "leo",
+      "password": "demo-leo"
+    }
+  ],
+  "ownership": [
+    {
+      "schema": "Purchase",
+      "owner_field": "owner_id",
+      "policy": "Purchases are private: only their creator may read them. Other customers must receive 403 or 404.",
+      "create_body": {
+        "item": "Regression keyboard",
+        "total": 12000
+      }
+    }
+  ]
+}

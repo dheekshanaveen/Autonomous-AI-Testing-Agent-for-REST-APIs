@@ -49,6 +49,8 @@ class TestingAgent:
             out_path = Path(output_dir).resolve()
         else:
             out_path = repo_root.parent / f"scan_output_{repo_root.name}"
+        if out_path == repo_root or repo_root in out_path.parents:
+            raise ValueError("Output must be outside the selected repository")
         out_path.mkdir(parents=True, exist_ok=True)
 
         # 2. Inventory
@@ -71,7 +73,7 @@ class TestingAgent:
 
                 if finding.status == FindingStatus.VERIFIED_FAILURE:
                     verified_failures.append(finding)
-                elif finding.status == FindingStatus.LEAD:
+                elif finding.status in {FindingStatus.LEAD, FindingStatus.TOOL_ERROR}:
                     leads.append(finding)
                 elif finding.status == FindingStatus.SETUP_GAP:
                     setup_gaps.append(finding)
