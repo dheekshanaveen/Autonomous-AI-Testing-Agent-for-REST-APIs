@@ -1,2 +1,0 @@
-"""cloud_service package."""
-

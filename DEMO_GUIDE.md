@@ -1,272 +1,256 @@
-# Teammate Setup & Live Demo Guide: Local Repository Testing Agent
+# Live demo guide: API testing agent
 
-This guide has two parts:
-- **Part 1 — Teammate Setup:** How to clone/pull **both** the main testing-agent repository and the external **OrderPulse** demo repository, install dependencies, and verify everything works on your machine.
-- **Part 2 — Live Demo Script:** Step-by-step commands, expected outputs, and spoken dialogues for presenting the live demo.
+Updated: 11 December 2026. This guide describes the current `api-scan` workflow and the bundled store API. For implementation details, fabricated data, hardcoded assumptions and limitations, see [SYSTEM_GUIDE.md](SYSTEM_GUIDE.md).
 
----
+## Project and demo locations
 
-# Part 1: Teammate Setup (Clone, Pull & Run)
+The active tool repository is the outer `C:\Users\Shashi kiran\Grinding\mini_project` folder. A nested duplicate was found in Git history and preserved outside the repository; see [REPOSITORY_LAYOUT.md](REPOSITORY_LAYOUT.md) for the exact backup and explanation.
 
-## 1. Prerequisites
+The original separate demo is `C:\Users\Shashi kiran\Grinding\orderpulse_demo`. It was inspected but has not been upgraded into an HTTP API. **This guide uses newly authored `examples/store_api` fixtures inside the tool repository**, not that original OrderPulse application. These are controlled examples, not independent evaluation.
 
-Before starting, make sure you have:
-- **Python 3.10+** (`python --version`)
-- **Node.js 18+** (`node --version` — needed for scanning JavaScript/TypeScript projects)
-- **Git** (`git --version`)
+## What the demonstration proves
 
----
+The app runs and its two existing tests pass, yet two authored defects remain:
 
-## 2. Clone Both Repositories Side-by-Side
+- A second customer can read another customer's private purchase.
+- The catalog API returns a string where OpenAPI promises an integer price.
 
-Create or open a workspace folder (for example, `projects\`) and clone **both** repositories into that same parent folder:
+The agent discovers compatible routes from OpenAPI, generates a bounded set of cases, repeats them through real HTTP requests, and checks the same saved cases against a corrected revision. The current fixture generates eight cases: one ownership workflow, two response-contract cases and five invalid-input cases. Six cases pass and two expose the known defects; both defects are resolved on the fixed fixture.
+
+These are deliberately authored demonstration targets. This is not independent validation on a production application. The tool uses deterministic strategies and configured policies; no LLM is involved.
+
+## 1. Preparation
+
+Use the current working copy of `mini_project`, including the new `local_agent/api_workflow.py`, `local_agent/api_support.py`, `examples/` and `evaluation/` files. These local changes have not been committed or pushed by this agent; an old clone will not necessarily contain them.
+
+The current API demo needs Python and the project's Python environment. Node.js and the separate OrderPulse repository are not required for this demo.
+
+In PowerShell:
 
 ```powershell
-# 1. Clone the main Local Repository Testing Agent repo
-git clone https://github.com/dheekshanaveen/Autonomous-AI-Testing-Agent-for-REST-APIs.git mini_project
-
-# 2. Clone the external OrderPulse demo repo right next to it
-git clone https://github.com/shashikiranbs2006/demo.git orderpulse_demo
+cd 'C:\Users\Shashi kiran\Grinding\mini_project'
+.\venv\Scripts\python.exe -m local_agent --help
 ```
 
-Your folder structure should look like this:
+Check that `api-inspect` and `api-scan` appear. On a fresh machine, create `venv` and install the project dependencies before presenting:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Do not recreate an existing working environment during the presentation. The API runtime and sample app themselves use Python's standard library.
+
+Optional rehearsal verification:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests -q -k 'not showcase_and_acceptance_criteria' -p no:cacheprovider
+```
+
+Last recorded result: **32 passed, 1 deselected**. The excluded test is the old benchmark showcase that rewrites its stored benchmark artifacts. Test counts can change with future code changes.
+
+## 2. Show ordinary tests passing
+
+In terminal 1:
+
+```powershell
+cd 'C:\Users\Shashi kiran\Grinding\mini_project\examples\store_api'
+..\..\venv\Scripts\python.exe test_baseline.py
+```
+
+Expected: `Ran 2 tests` and `OK`.
+
+Explain:
+
+> The existing tests cover creating and reading one's own purchase and rejecting a negative total. They do not test cross-user access or the catalog's HTTP response type.
+
+These baseline tests call application functions directly. The agent's generated API cases later exercise real HTTP requests.
+
+## 3. Open and use the faulty app
+
+Use a separate disposable browser-demo copy. That keeps manually created SQLite files out of the original scan target.
+
+In terminal 1:
+
+```powershell
+$projectRoot = 'C:\Users\Shashi kiran\Grinding\mini_project'
+Set-Location -LiteralPath $projectRoot
+$browserDemoPath = Join-Path $projectRoot ('reports\browser_faulty_' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path (Join-Path $projectRoot 'reports') | Out-Null
+Copy-Item -LiteralPath (Join-Path $projectRoot 'examples\store_api') -Destination $browserDemoPath -Recurse
+Set-Location -LiteralPath $browserDemoPath
+& (Join-Path $projectRoot 'venv\Scripts\python.exe') server.py --port 8080
+```
+
+Keep this terminal open. Open `http://127.0.0.1:8080` in a browser.
+
+1. Select **Mia** and click **Sign in**.
+2. Leave the item as Keyboard and the total as 12000 cents.
+3. Click **Create purchase**; the purchase ID field fills automatically.
+4. Click **View purchase** and show HTTP 200 and `owner_id: customer-1`.
+5. Keep the purchase ID. Do not switch users yet if you want the agent to reveal the problem first.
+
+The page is a small demonstration UI. It automatically supplies demo passwords when an account is selected. It does not call a payment provider.
+
+## 4. Inspect the repository
+
+In terminal 2:
+
+```powershell
+cd 'C:\Users\Shashi kiran\Grinding\mini_project'
+.\venv\Scripts\python.exe -m local_agent api-inspect examples/store_api --output reports/store_inspection.json
+```
+
+Show framework `stdlib-http`, route candidates, the test file and the suggested server launch command. The demo uses a standard-library HTTP server; this is not a FastAPI app. Inspection also has limited support for detecting FastAPI entry points and decorated routes.
+
+Explain:
+
+> This step reads source structure without running the app. It gives setup and route hints. The API checks use the running app's OpenAPI description and the configured access policy.
+
+The demo's launch command, accounts, authentication fields, private resource schema and ownership policy are in `examples/store_api/api-agent.json`.
+
+## 5. Run the automated API checks
+
+In terminal 2, from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m local_agent api-scan examples/store_api --output reports/api_demo --verify-fix examples/store_api_fixed
+```
+
+The agent starts its own temporary servers on selected loopback ports. It does not attach to the browser server on port 8080. Each case is repeated in fresh local application copies; then the same case is run twice on the fixed revision.
+
+Expected findings:
 
 ```text
-projects/
-├── mini_project/        # Main tool (Local Repository Testing Agent)
-└── orderpulse_demo/     # External target project (orderpulse & orderpulse_fixed)
+/purchases/{purchase_id}: CONFIRMED_POLICY_VIOLATION; fix confirmed: True
+/catalog: CONFIRMED_CONTRACT_VIOLATION; fix confirmed: True
+Source unchanged: True
 ```
 
-> **Already cloned earlier?** Pull the latest updates in both folders:
-> ```powershell
-> cd mini_project
-> git pull origin main
-> cd ..\orderpulse_demo
-> git pull origin main
-> cd ..\mini_project
-> ```
+Other lines show passing cases for `/purchases`. There are eight generated cases on this fixture. A passing case can print `fix confirmed: False`: the flag only confirms a previously failing case was repaired. It does not mean that a passing case became broken. Inspect `fixed_runs` for the actual fixed-app results.
 
----
-
-## 3. Set Up the Environment & Install Dependencies
-
-Navigate into `mini_project` and create the Python virtual environment.
-
-### Windows (PowerShell)
+Check the command's exit code if useful:
 
 ```powershell
-cd mini_project
-
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-.\venv\Scripts\Activate.ps1
-
-# Install required packages
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+$LASTEXITCODE
 ```
 
-> **If PowerShell blocks script activation**, run this once for the current terminal session:
-> ```powershell
-> Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-> ```
+Expected: **1**, because the original app has confirmed findings, even though the fixed revision resolves them. Exit 2 indicates a setup gap, inconclusive result or original-source integrity failure. Exit 0 means attempted checks passed, not that the whole app is secure.
 
-### Linux / macOS (Bash / Zsh)
+## 6. Walk through the report
 
-```bash
-cd mini_project
+Open [reports/api_demo/api_report.md](reports/api_demo/api_report.md). Its JSON companion is [reports/api_demo/api_report.json](reports/api_demo/api_report.json).
 
-python3 -m venv venv
-source venv/bin/activate
+For the ownership finding, point out:
 
-pip install --upgrade pip
-pip install -r requirements.txt
+- The explicit policy: only the creator may read a private purchase.
+- Both accounts authenticate as different identities.
+- The owner creates and successfully reads a purchase.
+- The other account receives the same purchase ID and owner identity with HTTP 200.
+- The sequence reproduces in a second run.
+- Source candidates point to the request handler and `read_purchase`.
+- The fixed revision returns HTTP 403 for the outsider while the owner control still passes.
+
+For the catalog finding, show OpenAPI requiring integer `price_cents` and the faulty response containing string `"12000"`. The fixed response contains integer `12000`.
+
+Show the passing invalid-input cases too: missing item, missing total, wrong item type, wrong total type and total below its declared minimum. They first establish that valid control input is accepted.
+
+Explain:
+
+> A response can have a successful HTTP status and still be wrong. Here, one problem violates an explicit access rule and another violates the response contract. The source locations are investigation hints; the agent does not prove every step of a code-level root cause.
+
+Show operation coverage and limitations. Passwords and session tokens are redacted from HTTP evidence; this is not comprehensive redaction of all sensitive data.
+
+## 7. Reproduce the ownership problem in the browser
+
+Return to `http://127.0.0.1:8080` with Mia's purchase ID still in the field.
+
+1. Select **Leo**.
+2. Click **Sign in** so the active token changes.
+3. Click **View purchase** for the existing ID.
+4. Show HTTP 200 and Mia's `customer-1` owner ID.
+
+That is the visible consequence of the missing ownership check. A schema-valid purchase response is not sufficient evidence that access was authorized.
+
+For the second defect, open `http://127.0.0.1:8080/catalog` and point to the quotation marks around `price_cents`.
+
+## 8. Show the corrected code and app
+
+Compare `examples/store_api/server.py` and `examples/store_api_fixed/server.py`. The relevant ownership fix is:
+
+```python
+if obj["owner_id"] != user:
+    return 403, {"error": "Forbidden"}
 ```
 
----
+The catalog fix changes a quoted string price to an integer. Both fixes were authored in advance as the corrected fixture. The tool verifies them; it did not automatically generate or apply them.
 
-## 4. Quick Sanity Check
-
-Verify the CLI and internal test suite work on your machine before presenting:
+In terminal 3, launch a separate copy of the fixed app:
 
 ```powershell
-# Check CLI help
-python -m local_agent --help
-
-# Run the unit & integration test suite (26 tests)
-pytest -v
+$projectRoot = 'C:\Users\Shashi kiran\Grinding\mini_project'
+Set-Location -LiteralPath $projectRoot
+$browserDemoPath = Join-Path $projectRoot ('reports\browser_fixed_' + [guid]::NewGuid().ToString('N'))
+Copy-Item -LiteralPath (Join-Path $projectRoot 'examples\store_api_fixed') -Destination $browserDemoPath -Recurse
+Set-Location -LiteralPath $browserDemoPath
+& (Join-Path $projectRoot 'venv\Scripts\python.exe') server.py --port 8081
 ```
 
----
+Open `http://127.0.0.1:8081`. Create a new purchase as Mia on this server. Sign in as Leo and read that new ID: expect HTTP 403. Sign back in as Mia and read it: expect HTTP 200. IDs from the faulty server belong to a different database and must not be used as the fixed-app control.
 
-# Part 2: Live Demo Script (Step-by-Step With Dialogues)
+Open `http://127.0.0.1:8081/catalog`: the price should now be a JSON integer.
 
-This walkthrough uses the external **OrderPulse** project (`..\orderpulse_demo\orderpulse`) to show how the **Local Repository Testing Agent** uncovers dormant edge-case, contract, and stateful bugs in a project whose normal execution and existing tests appear green.
+## 9. Replay the frozen tests against the fixed revision
 
----
-
-## Pre-Demo Setup (30 Seconds Before Presenting)
-
-Open PowerShell in `mini_project`, ensure the virtual environment is active, and clear any previous demo output folder so the scan generates fresh files live:
+In terminal 2, from the project root:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
-Remove-Item ..\orderpulse_demo\scan_output_orderpulse -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item ..\orderpulse_demo\scan_output_gap -Recurse -Force -ErrorAction SilentlyContinue
+.\venv\Scripts\python.exe reports/api_demo/replay.py --repo examples/store_api_fixed --plan reports/api_demo/test_plan.json --output reports/api_fixed_replay
+$LASTEXITCODE
 ```
 
-> **Tip:** Open `..\orderpulse_demo\orderpulse` in a second VS Code window or File Explorer tab so you can show the target repository side-by-side without mixing it into `mini_project`.
+Expected: eight PASS results, no setup gaps, original source unchanged, exit code **0**.
 
----
+Keep these generated artifacts together:
 
-## Step 1: Introduce the Problem & Target Project
+- `replay.py`: copied workflow runtime.
+- `api_support.py`: runtime support and validation code.
+- `test_plan.json`: saved cases and OpenAPI expectations.
 
-**What to show on screen:**
-Show the external folder `..\orderpulse_demo\orderpulse` (`orderpulse/` Python modules, `frontend_helpers/discount.mjs` JavaScript module, and `tests/test_happy_path.py`).
+Replay still needs compatible application configuration and dependencies. It reuses the saved expectations rather than generating new tests from the corrected app's contract.
 
-**What to say:**
-> *"Suppose we just inherited an unfamiliar e-commerce project called **OrderPulse**. It handles checkout installment splitting, shipping labels, refund fees, a warehouse fulfillment queue, and frontend promo helpers. Notice it lives completely outside our tool's repository. Before touching anything, let's do what any developer does first: run the application and run its existing test suite."*
-
----
-
-## Step 2: Run the App & Existing Tests ("Everything Looks Green")
-
-**Run in PowerShell:**
+## 10. Optional: show measured evaluation
 
 ```powershell
-$env:PYTHONPATH="..\orderpulse_demo\orderpulse"
-python -m orderpulse.demo
-pytest ..\orderpulse_demo\orderpulse\tests\test_happy_path.py -v
+.\venv\Scripts\python.exe -m evaluation.evaluate --output reports/api_evaluation
 ```
 
-**Expected output on screen:**
-- `Status             : ALL CHECKS COMPLETED SUCCESSFULLY`
-- `6 passed` in green.
+Open [reports/api_evaluation/evaluation.md](reports/api_evaluation/evaluation.md). Expected fixture results:
 
-**What to say:**
-> *"Everything runs cleanly with zero errors, and all 6 existing unit tests pass. Normally, a developer sees green here and assumes the code is ready to ship. The catch is that existing tests usually cover only the happy path — valid inputs, non-empty carts, and normal order steps. Dormant bugs sit quietly in edge cases, malformed payloads, and out-of-order calls."*
+| Target | Generated cases | Findings | Fixes confirmed |
+| --- | ---: | ---: | ---: |
+| Authored faulty store | 8 | 2 | 2 |
+| Authored fixed control | 8 | 0 | Not applicable |
 
----
+The evaluation compares observed findings against separately declared fixture expectations. It reports unexpected and missed findings; it does not define correctness merely by repetition.
 
-## Step 3: Static Inspection (`inventory`)
+Independent third-party evaluation remains **blocked/not evaluated**: GitHub cloning and PyPI access failed in this execution environment. Docker's daemon was also unavailable. These failures are recorded in the evaluation manifest and report. Do not present the authored fixtures as successful independent evaluation or claim a global zero false-positive rate.
 
-**Run in PowerShell:**
+## 11. Troubleshooting and presentation boundaries
 
-```powershell
-python -m local_agent inventory ..\orderpulse_demo\orderpulse
-```
+| Symptom | Action or explanation |
+| --- | --- |
+| `api-scan` is not recognized | Check you have the current local files, the correct directory and the intended Python interpreter. |
+| Port 8080/8081 is occupied | Stop your previous demo server with Ctrl+C or select another port and update the browser URL. |
+| Wrong user still appears active | Click Sign in after changing the account selector. |
+| Fixed app returns 404 for the demo purchase | Create a fresh purchase on the fixed app; the two servers use separate databases. |
+| Scan exits 1 | Expected when the original target contains a confirmed finding. |
+| Passing case prints `fix confirmed: False` | It already passed; inspect fixed-run outcome rather than treating that flag as an app failure. |
+| Setup gap or inconclusive result | Inspect the report. Do not present it as a confirmed vulnerability. |
+| Browser data differs from scan evidence | Manual and automated servers use different copies and randomly generated purchase IDs. |
+| Someone asks whether it tests any repository | Explain the supported API shapes, configuration requirements and coverage report. |
+| Someone asks whether it uses AI or fixes code | Current strategies are deterministic; this version verifies supplied fixes. |
 
-**What to point out on screen:**
-- Both languages detected: `['javascript', 'python']`
-- Manifests found: `package.json`, `pyproject.toml`
-- Source files and symbols extracted across Python and JS
-- Risk flags spotted statically (`zero_division`, `empty_sequence`, `none_dereference`, `js_null_undefined`)
+Stop the manually started servers with Ctrl+C after the demo. The agent terminates its own direct server processes after each case. Local process execution is not an OS sandbox and should be used only with trusted projects.
 
-**What to say:**
-> *"Now let's point our **Local Repository Testing Agent** at that folder. First, `inventory` inspects the project statically without running or modifying any code. It detects both Python and JavaScript, parses ASTs and docstrings, extracts type hints, and flags risky code patterns — all locally with zero paid AI API calls."*
-
----
-
-## Step 4: Run the Full Isolated Scan (`scan`)
-
-**Run in PowerShell:**
-
-```powershell
-python -m local_agent scan ..\orderpulse_demo\orderpulse
-```
-
-**Expected summary on screen:**
-- `Languages: javascript, python`
-- `Files scanned: 7` | `Symbols analyzed: 12`
-- `Candidates generated: 46` | `Tests executed: 46`
-- `Verified Failures: 18`
-- `Leads to investigate: 0` | `Setup gaps: 0`
-- `Folder untouched: YES (Verified)`
-
-**What to say:**
-> *"Next, I run `scan`. Before touching anything, the agent computes a SHA-256 fingerprint of every file in the target folder. It generates 46 targeted edge-case tests in an external output folder, runs each test in an isolated subprocess with bounded timeouts, and **replays every failure a second time**. Only failures that reproduce deterministically are marked as **Verified Failures**. We found 18 verified failures, and `Folder untouched: YES` proves the original repository was never modified."*
-
----
-
-## Step 5: Inspect the Generated Report & Dormant Bugs
-
-**What to show on screen:**
-Open `..\orderpulse_demo\scan_output_orderpulse\scan_report.md` and scroll through examples across all 5 defect categories:
-
-1. **Zero-division boundary (`split_installments`):** `num_installments=0` → `ZeroDivisionError: division by zero`
-2. **Empty collection (`average_unit_price` / `build_dispatch_batch`):** `[]` → `IndexError: list index out of range`
-3. **Malformed `None` / `null` input (`normalize_postal_code` & JS `formatPromoBadge`):** `AttributeError: 'NoneType' object has no attribute 'strip'` and JS `TypeError: Cannot read properties of null (reading 'trim')`
-4. **Docstring contract violation (`calculate_restocking_fee` & JS `applyTierDiscount`):** Docs promised `ValueError` / `Error`, but the implementation never threw it
-5. **Stateful sequence underflow (`FulfillmentQueue`):** Calling `dequeue()` on an empty queue (or twice after one `enqueue()`) → `IndexError: pop from empty list`
-
-**What to say:**
-> *"In `scan_report.md`, every verified failure shows the exact triggering input, expected vs. observed behavior, source reference, traceback evidence, and a standalone test file. For instance, `calculate_restocking_fee` states in its docstring `Raises: ValueError if order_total <= 0`, yet the code forgot that check — our agent caught the contract violation. On `FulfillmentQueue`, it built a multi-step call sequence and caught a queue underflow crash. And it caught `TypeError` and contract bugs in the JavaScript module too."*
-
----
-
-## Step 6: Replay One Generated Regression Test Live
-
-**Run in PowerShell** (copy any `pytest` or `node --test` replay command printed by Step 4):
-
-```powershell
-# Example (copy the exact pytest replay command printed in Step 4, or use relative path):
-pytest ..\orderpulse_demo\scan_output_orderpulse\generated_tests\<test_file>.py -v
-```
-
-Or using the built-in CLI replay command:
-
-```powershell
-python -m local_agent replay ..\orderpulse_demo\scan_output_orderpulse\generated_tests\<test_file>.py ..\orderpulse_demo\orderpulse --language python
-```
-
-**What to say:**
-> *"Every finding includes a standalone regression test saved outside the repo. A developer can run that single command to reproduce the exact bug in under a second."*
-
----
-
-## Step 7: Prove the Fixes Resolve Every Failure (`--verify-fix`)
-
-**Run in PowerShell:**
-
-```powershell
-python -m local_agent scan ..\orderpulse_demo\orderpulse --verify-fix ..\orderpulse_demo\orderpulse_fixed
-```
-
-**Expected output at the bottom:**
-- `Fixed: 18/18 verified failures resolved.`
-- `All fixes confirmed: YES`
-
-**What to say:**
-> *"To close the loop, once the edge-case guards and contract validations are implemented in `orderpulse_fixed`, `--verify-fix` re-runs the exact regression tests that failed on the buggy code against the fixed revision — proving all 18 out of 18 now pass."*
-
----
-
-## Step 8 (Optional Bonus): Show Honest Handling of Missing Dependencies
-
-**Run in PowerShell:**
-
-```powershell
-python -m local_agent scan benchmarks/sample_unsupported_repo --output ..\orderpulse_demo\scan_output_gap
-```
-
-**Expected summary on screen:**
-- `Verified Failures: 0`
-- `Setup gaps: 5`
-
-**What to say:**
-> *"Finally, if a repository requires an external driver or package that isn't installed locally, our tool never fabricates a bug report. It honestly classifies those as `Setup gaps` — keeping false alarms at zero."*
-
----
-
-## Quick Command Cheat Sheet
-
-| Step | Purpose | Command |
-| :--- | :--- | :--- |
-| **1** | Run happy-path app | `$env:PYTHONPATH="..\orderpulse_demo\orderpulse"; python -m orderpulse.demo` |
-| **2** | Run existing tests | `pytest ..\orderpulse_demo\orderpulse\tests\test_happy_path.py -v` |
-| **3** | Static inventory | `python -m local_agent inventory ..\orderpulse_demo\orderpulse` |
-| **4** | Isolated scan + replay | `python -m local_agent scan ..\orderpulse_demo\orderpulse` |
-| **5** | Verify against fixed repo | `python -m local_agent scan ..\orderpulse_demo\orderpulse --verify-fix ..\orderpulse_demo\orderpulse_fixed` |
-| **6** | Setup gap demo | `python -m local_agent scan benchmarks/sample_unsupported_repo --output ..\orderpulse_demo\scan_output_gap` |
+A fair presentation claim is: “The tool generates and executes selected OpenAPI and configured ownership checks, reproduces concrete violations, records evidence and verifies saved regressions against a corrected revision.”

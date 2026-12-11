@@ -1,8 +1,10 @@
 # Local API Testing Agent
 
+Folder confusion? See [REPOSITORY_LAYOUT.md](REPOSITORY_LAYOUT.md) for the active root, preserved nested duplicate, original demo and new fixtures.
+
 The active API profile tests configured object ownership, OpenAPI response contracts and schema-invalid inputs against a running local REST application. It discovers compatible create/read endpoints from OpenAPI, executes a two-user sequence in fresh disposable copies, saves redacted HTTP evidence, and reuses the frozen workflow to check a corrected revision.
 
-Full implementation details, demo instructions, fabricated data, hardcoded assumptions and current limitations: [SYSTEM_GUIDE.md](SYSTEM_GUIDE.md).
+Step-by-step live presentation: [DEMO_GUIDE.md](DEMO_GUIDE.md). Full implementation details, fabricated data, hardcoded assumptions and current limitations: [SYSTEM_GUIDE.md](SYSTEM_GUIDE.md).
 
 This is an initial working implementation. Accounts, launch commands and ownership policy are configured in `api-agent.json`. Discovery currently supports a collection POST and item GET that share a response schema reference. It does not automatically understand every repository or infer all business permissions.
 
