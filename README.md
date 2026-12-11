@@ -19,6 +19,7 @@ Supported language ecosystems: **Python** and **JavaScript/TypeScript**.
 ## Repository Documentation
 
 - [How to Run](HOW_TO_RUN.md) — Step-by-step setup and execution guide.
+- [Live Demo Guide](DEMO_GUIDE.md) — Step-by-step presentation script and commands using OrderPulse.
 - [Project Plan](PROJECT_PLAN.md) — Goal, build order, and showcase standards.
 - [Product Requirements (PRD)](PRD.md) — Problem statement, requirements, and acceptance criteria.
 - [Component Routing](ROUTING.md) — Architectural pipeline flow from intake to reporting.
