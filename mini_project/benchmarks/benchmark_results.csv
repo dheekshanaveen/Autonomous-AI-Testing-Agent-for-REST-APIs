@@ -1,0 +1,4 @@
+target_name,language,setup_success,runnable_tests_executed,verified_failures,leads,setup_gaps,false_alarms,replay_rate_pct,scan_duration_seconds,source_folder_untouched,fixes_confirmed
+Python Stream Metrics (Faulty),python,True,22,22,0,0,0,100.0,221.78,True,False
+JavaScript Token Matrix (Faulty),javascript,True,13,3,0,0,0,100.0,4.58,True,True
+Unsupported Cloud Service (Missing Dependency),python,True,5,5,0,0,0,100.0,50.4,True,
