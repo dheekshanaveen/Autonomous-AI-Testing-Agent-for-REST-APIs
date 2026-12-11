@@ -7,3 +7,8 @@ __pycache__/
 .coverage
 htmlcov/
 .env
+venv/
+node_modules/
+reports/
+scan_output/
+*.log
