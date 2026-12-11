@@ -257,3 +257,11 @@ Latest measured fixture evaluation: eight cases on each authored revision; two e
 ## 12. Reading fix results for passing cases
 
 The current report's `fix_confirmed` flag is true only when a case failed on the original and passed on the corrected revision. It is false for a case that already passed on the original, even if it also passes on the corrected app. That false value does not imply the corrected app is broken; no fix was required for that particular case. Inspect `fixed_runs` for its actual corrected-version outcome.
+
+## 13. Interactive presentation menu
+
+Run `.\start.cmd` from the project folder or double-click that file. Running the module with no subcommand opens the same menu. The existing command interface still works.
+
+Menu actions open either app in the browser, run the complete configured demo with progress, inspect a repository, scan another API, open escaped HTML evidence and replay the saved cases on the corrected demo. The menu uses the same scanner and observed results; it is not a separate mock presentation. It keeps browser demo servers alive until exit, then closes their service contexts. No automatic code fix is implied by showing the supplied corrected revision.
+
+The scanner now accepts an optional progress callback for the menu. Generated results add `results.html` for easy viewing, with original and corrected evidence expandable in the browser. Application-controlled text is HTML-escaped. Development pytest commands remain useful for preparation but are not required during a presentation.

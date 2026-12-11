@@ -16,7 +16,8 @@ def main() -> int:
         prog="local_agent",
         description="Local Repository Testing Agent: scans local repos, finds edge cases, verifies reproducible failures.",
     )
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers = parser.add_subparsers(dest="command")
+    subparsers.add_parser("menu", help="Open the interactive demo and repository testing menu")
     api_parser = subparsers.add_parser("api-scan", help="Run configured API ownership workflows in disposable copies (trusted projects).")
     api_parser.add_argument("repo_path")
     api_parser.add_argument("--output", "-o", required=True)
@@ -47,6 +48,9 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        if args.command in {None, "menu"}:
+            from local_agent.demo_menu import run_menu
+            return run_menu()
         if args.command == "api-inspect":
             from local_agent.api_support import inspect_repository
             result = inspect_repository(Path(args.repo_path).resolve())

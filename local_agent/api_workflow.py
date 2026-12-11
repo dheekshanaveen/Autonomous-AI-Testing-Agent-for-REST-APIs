@@ -219,7 +219,8 @@ def source_locations(repo, route):
     return locations
 
 
-def scan_api(repo, output, fixed=None, frozen=None, config_file=None):
+def scan_api(repo, output, fixed=None, frozen=None, config_file=None, progress=None):
+    notify = progress or (lambda message: None)
     repo, output = Path(repo).resolve(), Path(output).resolve()
     if output == repo or repo in output.parents:
         raise ValueError('Output must be outside the target repository')
@@ -238,6 +239,7 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None):
     report['configuration_source'] = str(config_path) if config_path.exists() else 'inferred launch configuration'
     try:
         if config.get('baseline'):
+            notify('Running the application baseline tests in a temporary copy...')
             with tempfile.TemporaryDirectory(prefix='api_baseline_') as tmp:
                 copy = Path(tmp) / 'repo'
                 shutil.copytree(repo, copy, ignore=shutil.ignore_patterns('.git', '.venv', 'venv', '__pycache__'))
@@ -247,8 +249,10 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None):
                 if result.returncode:
                     report['setup_gaps'].append('Existing baseline tests failed; inspect their output before interpreting generated results')
         if frozen:
+            notify('Loading saved test cases; expectations will be reused.')
             cases = json.loads(Path(frozen).read_text(encoding='utf-8'))
         else:
+            notify('Starting a temporary API server and discovering its OpenAPI operations...')
             with Service(repo, config) as service:
                 response = request(service.base, 'GET', config.get('openapi', '/openapi.json'))
                 if response['status'] != 200 or not isinstance(response['body'], dict):
@@ -260,7 +264,9 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None):
         (output / 'test_plan.json').write_text(json.dumps(cases, indent=2), encoding='utf-8')
         shutil.copyfile(Path(__file__), output / 'replay.py')
         shutil.copyfile(Path(__file__).with_name('api_support.py'), output / 'api_support.py')
-        for case in cases:
+        notify(f'{len(cases)} cases ready. Each case runs twice in fresh application copies.')
+        for index, case in enumerate(cases, 1):
+            notify(f'[{index}/{len(cases)}] {case["kind"]}: {case["read"]}')
             try:
                 runs = [run_case(repo, config, case) for _ in range(2)]
                 outcome = runs[0]['outcome'] if (runs[0]['outcome'], runs[0].get('signature')) == (runs[1]['outcome'], runs[1].get('signature')) else 'INCONCLUSIVE'
@@ -271,6 +277,7 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None):
                            'source_locations': source_locations(repo, case['read']),
                            'diagnosis': ('A different authenticated user received the owner\'s private resource. Inspect object permission enforcement; this is a likely cause, not a proven code diagnosis.' if ownership else 'Observed behavior conflicts with the saved OpenAPI expectation. Inspect the route and serializer or validator; the specification may also be out of date.') if outcome == 'VIOLATION' else 'No repeatable violation of this saved expectation was established.'}
                 if fixed:
+                    notify('    Checking the same case against the supplied fixed revision...')
                     fixed_repo = Path(fixed).resolve()
                     fixed_before = manifest(fixed_repo)
                     fixed_runs = [run_case(fixed_repo, config, case) for _ in range(2)]
@@ -284,6 +291,7 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None):
             report['setup_gaps'].append('No eligible API checks could be generated; inspect coverage and configuration')
     except (SetupGap, OSError, KeyError, ValueError, subprocess.TimeoutExpired) as exc:
         report['setup_gaps'].append(str(exc))
+    notify('Checking source integrity and writing reports...')
     report['source_unchanged'] = before == manifest(repo)
     report['replay_command'] = f'"{sys.executable}" "{output / "replay.py"}" --repo "{repo}" --plan "{output / "test_plan.json"}" --output "{output.parent / (output.name + "_replay")}"'
     (output / 'api_report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')

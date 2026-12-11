@@ -1,5 +1,39 @@
 # Live demo guide: API testing agent
 
+For the exact actions and what to say to judges, use [JUDGES_PRESENTATION.md](JUDGES_PRESENTATION.md).
+
+## Recommended: use the interactive menu
+
+From the project folder, run only:
+
+```powershell
+.\start.cmd
+```
+
+You can also double-click `start.cmd` in File Explorer. The launcher selects the project's Python environment and opens the numbered menu. Running `python -m local_agent` without a subcommand also opens the menu. `--help` is reference text, not a selectable menu.
+
+For the judges, follow this sequence:
+
+1. Choose **2** to open the faulty app. Sign in as Mia, create a purchase and view it. Leave its ID in the field.
+2. Choose **4**, then press Enter at the path prompt, to inspect the demo repository.
+3. Choose **1** to run the complete demonstration. The tool runs the app baseline, discovers OpenAPI operations, executes eight generated cases twice, and checks the supplied corrected revision. Progress appears as it runs. Expect two findings and two verified fixes.
+4. Choose **6** to open the evidence report in the browser. Expand original and corrected request/response evidence.
+5. Return to the faulty app, select Leo, click Sign in and view the same purchase ID. It exposes Mia's purchase.
+6. Choose **3** to open the corrected app. Create a new purchase as Mia on that app, then sign in as Leo and view that new ID. It returns HTTP 403. The two apps have separate databases.
+7. Choose **7** to rerun the saved test cases against the corrected demo. Expect all attempted saved checks to pass.
+8. Choose **0** to exit and stop the menu's demo servers.
+
+Choose **5** to test another local API repository. The menu asks for its folder and optional configuration/fixed-revision paths. Supported setup requirements and limitations still apply.
+
+The browser applications use temporary copies and selected ports; their URLs are printed and opened automatically. Keep the menu running while using them. No fixed port or separate server terminal is needed in this mode. The main report is `results.html` in the printed presentation output folder; Markdown, JSON, saved cases and replay files remain available there too.
+
+The tool's own pytest suite is for development/rehearsal, not a required live presentation step. Baseline application tests are already run inside option 1. The corrected fixture is supplied in advance; the agent verifies it rather than writing a patch automatically.
+
+## Advanced command reference
+
+The remainder gives individual commands for debugging or a manual presentation. The menu above performs the normal demo without copying those commands repeatedly.
+
+
 Updated: 11 December 2026. This guide describes the current `api-scan` workflow and the bundled store API. For implementation details, fabricated data, hardcoded assumptions and limitations, see [SYSTEM_GUIDE.md](SYSTEM_GUIDE.md).
 
 ## Project and demo locations

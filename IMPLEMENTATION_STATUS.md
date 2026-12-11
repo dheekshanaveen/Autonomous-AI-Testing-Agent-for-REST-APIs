@@ -26,3 +26,7 @@ Independent third-party project evaluation was attempted but GitHub cloning fail
 Automatic arbitrary-repository understanding, arbitrary business-rule inference, full JSON Schema/OpenAPI compliance, automatic dependency/service setup, general security scanning, reliable automatic code repair and OS sandbox execution remain unfinished.
 
 See `reports/api_evaluation/evaluation.json` for measured fixture results and external evaluation status.
+
+## Interactive presentation update
+
+Added `start.cmd`, a numbered menu, browser app launch/cleanup, full-demo progress, escaped HTML evidence, arbitrary repository prompts and saved-plan replay. `DEMO_GUIDE.md` now starts with the menu presentation sequence. Seven menu/CLI checks passed in 45.00 seconds, including real HTTP full-demo/fixed replay and server shutdown; both the launcher and no-argument module entry were also smoke-checked. No browser window was opened during automated verification.
