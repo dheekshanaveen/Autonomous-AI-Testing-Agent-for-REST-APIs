@@ -1,0 +1,283 @@
+{
+  "evaluation_timestamp": "2026-12-11T16:04:20Z",
+  "total_evaluation_seconds": 725.98,
+  "total_targets": 3,
+  "total_verified_failures": 30,
+  "total_false_alarms": 0,
+  "all_source_folders_untouched": true,
+  "targets": [
+    {
+      "target_name": "Python Stream Metrics (Faulty)",
+      "repo_path": "C:\\Users\\dheek\\projects\\api_testing\\mini_project\\benchmarks\\sample_python_repo",
+      "language": "python",
+      "setup_success": true,
+      "source_files": 4,
+      "symbols_analyzed": 7,
+      "candidates_generated": 22,
+      "runnable_tests_executed": 22,
+      "verified_failures": 22,
+      "leads": 0,
+      "setup_gaps": 0,
+      "false_alarms": 0,
+      "replay_rate_pct": 100.0,
+      "scan_duration_seconds": 221.78,
+      "time_per_finding_seconds": 10.08,
+      "source_folder_untouched": true,
+      "fixes_confirmed": false,
+      "verified_failures_details": [
+        {
+          "id": "finding-700b2ef9",
+          "symbol": "compute_moving_average",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-bd60e61e.py -v"
+        },
+        {
+          "id": "finding-18849f49",
+          "symbol": "compute_moving_average",
+          "category": "ast_heuristic",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-54388c36.py -v"
+        },
+        {
+          "id": "finding-de1f98e5",
+          "symbol": "compute_moving_average",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-d2e5e7d7.py -v"
+        },
+        {
+          "id": "finding-c697c590",
+          "symbol": "compute_moving_average",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-62047a86.py -v"
+        },
+        {
+          "id": "finding-513e1343",
+          "symbol": "compute_moving_average",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-0d285c78.py -v"
+        },
+        {
+          "id": "finding-4350a61a",
+          "symbol": "compute_moving_average",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-7c496c2a.py -v"
+        },
+        {
+          "id": "finding-3de0ce2f",
+          "symbol": "compute_moving_average",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_compute_moving_average_cand-4a285ffe.py -v"
+        },
+        {
+          "id": "finding-35b544cc",
+          "symbol": "calculate_ratio",
+          "category": "ast_heuristic",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-ea4a010f.py -v"
+        },
+        {
+          "id": "finding-0491c280",
+          "symbol": "calculate_ratio",
+          "category": "contract_violation",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-4f0b342c.py -v"
+        },
+        {
+          "id": "finding-94fb050a",
+          "symbol": "calculate_ratio",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-f54c138a.py -v"
+        },
+        {
+          "id": "finding-90b48b02",
+          "symbol": "calculate_ratio",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-7e8ae273.py -v"
+        },
+        {
+          "id": "finding-fd7ab1c4",
+          "symbol": "calculate_ratio",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-52530a53.py -v"
+        },
+        {
+          "id": "finding-1d95bebe",
+          "symbol": "calculate_ratio",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-2326a589.py -v"
+        },
+        {
+          "id": "finding-d16a545b",
+          "symbol": "calculate_ratio",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_calculate_ratio_cand-82f7afd0.py -v"
+        },
+        {
+          "id": "finding-a1c17043",
+          "symbol": "transform_records",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_transform_records_cand-5e0e6bf4.py -v"
+        },
+        {
+          "id": "finding-eb44183d",
+          "symbol": "transform_records",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_transform_records_cand-4bcee729.py -v"
+        },
+        {
+          "id": "finding-54fdc7b3",
+          "symbol": "transform_records",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_transform_records_cand-66e1f080.py -v"
+        },
+        {
+          "id": "finding-df58728b",
+          "symbol": "transform_records",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_transform_records_cand-5699807b.py -v"
+        },
+        {
+          "id": "finding-331f72b7",
+          "symbol": "transform_records",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_transform_records_cand-61fe2c83.py -v"
+        },
+        {
+          "id": "finding-4dd4c436",
+          "symbol": "transform_records",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_transform_records_cand-bde71916.py -v"
+        },
+        {
+          "id": "finding-68341d21",
+          "symbol": "StreamSession",
+          "category": "state_transition",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_StreamSession_cand-62e7f567.py -v"
+        },
+        {
+          "id": "finding-8624234a",
+          "symbol": "StreamSession",
+          "category": "state_transition",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_python_repo/generated_tests/test_regress_StreamSession_cand-d6858cfb.py -v"
+        }
+      ]
+    },
+    {
+      "target_name": "JavaScript Token Matrix (Faulty)",
+      "repo_path": "C:\\Users\\dheek\\projects\\api_testing\\mini_project\\benchmarks\\sample_js_repo",
+      "language": "javascript",
+      "setup_success": true,
+      "source_files": 2,
+      "symbols_analyzed": 3,
+      "candidates_generated": 13,
+      "runnable_tests_executed": 13,
+      "verified_failures": 3,
+      "leads": 0,
+      "setup_gaps": 0,
+      "false_alarms": 0,
+      "replay_rate_pct": 100.0,
+      "scan_duration_seconds": 4.58,
+      "time_per_finding_seconds": 1.53,
+      "source_folder_untouched": true,
+      "fixes_confirmed": true,
+      "verified_failures_details": [
+        {
+          "id": "finding-060d5cc4",
+          "symbol": "extractTokens",
+          "category": "malformed_input",
+          "observed": "TypeError: Cannot read properties of null (reading 'split')",
+          "replay_command": "node --test C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_js_repo/generated_tests/test_regress_extractTokens_cand-fae2d346.test.mjs"
+        },
+        {
+          "id": "finding-d2fb4971",
+          "symbol": "extractTokens",
+          "category": "malformed_input",
+          "observed": "TypeError: Cannot read properties of null (reading 'split')",
+          "replay_command": "node --test C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_js_repo/generated_tests/test_regress_extractTokens_cand-ffca6975.test.mjs"
+        },
+        {
+          "id": "finding-81f1f7d7",
+          "symbol": "normalizeWeight",
+          "category": "contract_violation",
+          "observed": "Test failed",
+          "replay_command": "node --test C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_js_repo/generated_tests/test_regress_normalizeWeight_cand-bf2d45b7.test.mjs"
+        }
+      ]
+    },
+    {
+      "target_name": "Unsupported Cloud Service (Missing Dependency)",
+      "repo_path": "C:\\Users\\dheek\\projects\\api_testing\\mini_project\\benchmarks\\sample_unsupported_repo",
+      "language": "python",
+      "setup_success": true,
+      "source_files": 2,
+      "symbols_analyzed": 1,
+      "candidates_generated": 5,
+      "runnable_tests_executed": 5,
+      "verified_failures": 5,
+      "leads": 0,
+      "setup_gaps": 0,
+      "false_alarms": 0,
+      "replay_rate_pct": 100.0,
+      "scan_duration_seconds": 50.4,
+      "time_per_finding_seconds": 10.08,
+      "source_folder_untouched": true,
+      "fixes_confirmed": null,
+      "verified_failures_details": [
+        {
+          "id": "finding-d46f9988",
+          "symbol": "connect_cloud",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_unsupported_repo/generated_tests/test_regress_connect_cloud_cand-ef6cd04e.py -v"
+        },
+        {
+          "id": "finding-fd0e6027",
+          "symbol": "connect_cloud",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_unsupported_repo/generated_tests/test_regress_connect_cloud_cand-e9bffbd4.py -v"
+        },
+        {
+          "id": "finding-f3b307e7",
+          "symbol": "connect_cloud",
+          "category": "boundary_value",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_unsupported_repo/generated_tests/test_regress_connect_cloud_cand-dec63965.py -v"
+        },
+        {
+          "id": "finding-0a7aab3c",
+          "symbol": "connect_cloud",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_unsupported_repo/generated_tests/test_regress_connect_cloud_cand-3982058f.py -v"
+        },
+        {
+          "id": "finding-e4041841",
+          "symbol": "connect_cloud",
+          "category": "malformed_input",
+          "observed": "TimeoutError: Execution timed out (resource limit exceeded or infinite loop)",
+          "replay_command": "pytest C:/Users/dheek/projects/api_testing/mini_project/reports/evaluation_artifacts/sample_unsupported_repo/generated_tests/test_regress_connect_cloud_cand-01e1bf75.py -v"
+        }
+      ]
+    }
+  ]
+}

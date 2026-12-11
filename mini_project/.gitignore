@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.hypothesis/
+*.log
+.coverage
+htmlcov/
+.env
+venv/
+node_modules/
+reports/
+scan_output/
+*.log
