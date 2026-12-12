@@ -1,4 +1,4 @@
-﻿"""Interactive presentation menu; delegates execution to the same API scanner."""
+"""Interactive presentation menu; delegates execution to the same API scanner."""
 from contextlib import ExitStack
 from datetime import datetime
 from html import escape
@@ -21,7 +21,8 @@ def show_summary(report, output):
     print('\n' + '=' * 62)
     print('RESULTS')
     print('Application baseline: ' + ('PASSED' if baseline.get('exit_code') == 0 else 'FAILED / NOT RUN'))
-    print(f"Cases: {len(report['checks'])} | Passed: {passed} | Confirmed findings: {len(issues)}")
+    print(f"Cases generated: {report.get('cases_generated', len(report['checks']))} | Completed: {report.get('cases_completed', len(report['checks']))} | Blocked: {report.get('cases_blocked', 0)}")
+    print(f"Passed: {passed} | Confirmed findings: {len(issues)}")
     for issue in issues:
         print(f"\nFOUND: {issue['check']} at {issue['route']}")
         print('  ' + issue['policy'])
@@ -31,6 +32,8 @@ def show_summary(report, output):
         print('All attempted saved checks passed.')
     for gap in report['setup_gaps']:
         print('SETUP GAP: ' + gap)
+    for warning in report.get('cleanup_warnings', []):
+        print('CLEANUP WARNING: ' + warning)
     inconclusive = sum(c['status'] == 'INCONCLUSIVE' for c in report['checks'])
     if inconclusive:
         print(f'Inconclusive cases: {inconclusive}')
@@ -59,7 +62,7 @@ def html_report(report, output):
         if check.get('fixed_runs'):
             parts.append('<details><summary>Corrected revision evidence</summary><pre>' + text(json.dumps(check['fixed_runs'], indent=2)) + '</pre></details>')
         parts.append('</section>')
-    parts += ['<h2>Setup gaps</h2><pre>' + text(json.dumps(report['setup_gaps'], indent=2)) + '</pre>',
+    parts += ['<p>Cases generated: ' + text(report.get('cases_generated', len(report['checks']))) + '; completed: ' + text(report.get('cases_completed', len(report['checks']))) + '; blocked: ' + text(report.get('cases_blocked', 0)) + '</p>', '<h2>Cleanup warnings</h2><pre>' + text(json.dumps(report.get('cleanup_warnings', []), indent=2)) + '</pre>', '<h2>Setup gaps</h2><pre>' + text(json.dumps(report['setup_gaps'], indent=2)) + '</pre>',
               '<details><summary>Inspection and coverage</summary><pre>' + text(json.dumps({'inspection': report.get('inspection'), 'coverage': report.get('coverage')}, indent=2)) + '</pre></details>',
               '<h2>Limits</h2><pre>' + text('\n'.join(report['limitations'])) + '</pre></html>']
     path = output / 'results.html'
@@ -83,6 +86,7 @@ Authored demo: real HTTP checks against faulty and supplied fixed apps.
   5. Test another API repository
   6. Open latest results in browser
   7. Replay latest saved tests against corrected demo
+  8. Clean up / reset demo apps (keep saved reports)
   0. Exit and stop demo servers
 ''')
             try:
@@ -102,14 +106,26 @@ Authored demo: real HTTP checks against faulty and supplied fixed apps.
                         repo = FAULTY if choice == '2' else FIXED
                         config = json.loads((repo / 'api-agent.json').read_text(encoding='utf-8'))
                         service = servers.enter_context(Service(repo, config))
-                        opened[choice] = service.base
-                    url = opened[choice]
+                        opened[choice] = service
+                    url = opened[choice].base
                     print(('Faulty' if choice == '2' else 'Corrected') + ' app: ' + url)
                     print('Select Mia -> Sign in -> Create purchase -> View purchase.')
                     print('Then select Leo -> Sign in -> View the same ID. Expected: ' + ('HTTP 200 (privacy bug).' if choice == '2' else 'HTTP 403 (denied).'))
                     print('Create a separate purchase on each app; they use different databases.')
                     if not webbrowser.open(url):
                         print('Open the URL above manually if the browser did not launch.')
+                elif choice == '8':
+                    services = list(opened.values())
+                    servers.close()
+                    opened.clear()
+                    for service in services:
+                        if Path(service.tmp.name).exists():
+                            service.__exit__(None, None, None)
+                        if Path(service.tmp.name).exists():
+                            print('Still locked; retained temporary folder: ' + service.tmp.name)
+                    print('Demo servers stopped and temporary app data cleaned where unlocked.')
+                    print('Saved reports and source repositories are preserved.')
+                    print('Choose 2 or 3 to open a fresh app. Old app tabs must be reopened.')
                 elif choice == '4':
                     raw = input('Repository path [Enter = demo]: ').strip().strip('"')
                     repo = Path(raw).expanduser().resolve() if raw else FAULTY

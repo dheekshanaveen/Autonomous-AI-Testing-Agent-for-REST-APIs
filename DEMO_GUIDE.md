@@ -288,3 +288,15 @@ Independent third-party evaluation remains **blocked/not evaluated**: GitHub clo
 Stop the manually started servers with Ctrl+C after the demo. The agent terminates its own direct server processes after each case. Local process execution is not an OS sandbox and should be used only with trusted projects.
 
 A fair presentation claim is: “The tool generates and executes selected OpenAPI and configured ownership checks, reproduces concrete violations, records evidence and verifies saved regressions against a corrected revision.”
+
+## Windows file-lock repair and current counts
+
+If an old report contains `WinError 32` for `api_agent_.../service.log` or its temporary repository, it records a cleanup failure from the earlier runtime. The repair preserves results and reports cleanup warnings separately. Restart `start.cmd`, choose 1 and then 6 to generate and open a new report; an already open historical HTML page will not change automatically.
+
+The menu now prints **Cases generated**, **Completed** and **Blocked** separately, followed by passed cases and findings. On the bundled faulty fixture the verified expectation is 8 generated, 8 completed, 0 blocked, 6 passed and 2 confirmed findings. Blocked cases stay visible rather than making the generated test count appear to shrink.
+
+## Reset between presentation attempts
+
+Choose **8 ? Clean up / reset demo apps** to stop the browser demo servers and clean their temporary databases and files. Saved reports, source code and corrected revisions remain intact. Existing browser app tabs stop responding; choose 2 or 3 again to open fresh instances.
+
+Each automated scan already creates and cleans its own copies. You do not need option 8 between scans for correct test results. With unchanged source/configuration and working setup, the demo should consistently generate 8 cases, complete 8, pass 6 and report 2 findings with both supplied fixes verified. Random IDs, session tokens, ports and report timestamps normally change. A new setup problem must be shown as blocked or a warning rather than hidden.

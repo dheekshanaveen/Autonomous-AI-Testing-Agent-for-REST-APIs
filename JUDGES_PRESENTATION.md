@@ -241,3 +241,9 @@ Choose **0** when the presentation is over to stop the menu's demo servers.
 - **Need to stop:** choose 0. Ctrl+C exits the menu rather than skipping to another presentation step.
 
 If time is short, use **2 → 1 → 6 → 3 → 7** and skip repository inspection and code comparison. Keep the authored-fixture and supplied-fix explanation.
+
+## Reset between presentation attempts
+
+Choose **8 ? Clean up / reset demo apps** to stop the browser demo servers and clean their temporary databases and files. Saved reports, source code and corrected revisions remain intact. Existing browser app tabs stop responding; choose 2 or 3 again to open fresh instances.
+
+Each automated scan already creates and cleans its own copies. You do not need option 8 between scans for correct test results. With unchanged source/configuration and working setup, the demo should consistently generate 8 cases, complete 8, pass 6 and report 2 findings with both supplied fixes verified. Random IDs, session tokens, ports and report timestamps normally change. A new setup problem must be shown as blocked or a warning rather than hidden.

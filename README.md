@@ -16,7 +16,7 @@ Judge-facing speaking script: [JUDGES_PRESENTATION.md](JUDGES_PRESENTATION.md).
 .\start.cmd
 ```
 
-Or double-click `start.cmd`. Choose **2** to use the faulty app, **1** to run the complete demo, **6** to view browser evidence, **3** to use the corrected app and **7** to replay saved tests. Choose **0** to stop demo servers and exit. Other menu options inspect or test another repository.
+Or double-click `start.cmd`. Choose **2** to use the faulty app, **1** to run the complete demo, **6** to view browser evidence, **3** to use the corrected app and **7** to replay saved tests. Choose **8** to reset the browser demo apps while keeping saved reports, or **0** to stop servers and exit. Other menu options inspect or test another repository.
 
 The tool runs the application baseline itself. Pytest commands are developer checks, not a live-demo requirement. `--help` shows reference text; the menu is opened by the launcher or by running `python -m local_agent` with no subcommand.
 

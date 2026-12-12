@@ -67,12 +67,55 @@ def request(base, method, path, body=None, token=None):
         return {'method': method, 'path': path, 'request': redact(body), 'status': response.status, 'body': data}
 
 
+def windows_job(process):
+    """Own launched descendants so closing the handle releases their open files."""
+    import ctypes
+    from ctypes import wintypes
+    class Limits(ctypes.Structure):
+        _fields_ = [('process_time', ctypes.c_longlong), ('job_time', ctypes.c_longlong),
+                    ('flags', wintypes.DWORD), ('min_working', ctypes.c_size_t),
+                    ('max_working', ctypes.c_size_t), ('active', wintypes.DWORD),
+                    ('affinity', ctypes.c_size_t), ('priority', wintypes.DWORD),
+                    ('scheduling', wintypes.DWORD)]
+    class IO(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_ulonglong) for name in ('read_ops', 'write_ops', 'other_ops', 'read_bytes', 'write_bytes', 'other_bytes')]
+    class Extended(ctypes.Structure):
+        _fields_ = [('basic', Limits), ('io', IO), ('process_memory', ctypes.c_size_t),
+                    ('job_memory', ctypes.c_size_t), ('peak_process', ctypes.c_size_t),
+                    ('peak_job', ctypes.c_size_t)]
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel.SetInformationJobObject.restype = wintypes.BOOL
+    kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel.AssignProcessToJobObject.restype = wintypes.BOOL
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.CloseHandle.restype = wintypes.BOOL
+    handle = kernel.CreateJobObjectW(None, None)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    limits = Extended()
+    limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    try:
+        if not kernel.SetInformationJobObject(handle, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        # shortcut: assignment follows launch, suitable for trusted apps, not hostile launchers.
+        if not kernel.AssignProcessToJobObject(handle, wintypes.HANDLE(int(process._handle))):
+            raise ctypes.WinError(ctypes.get_last_error())
+    except BaseException:
+        kernel.CloseHandle(handle)
+        raise
+    return lambda: kernel.CloseHandle(handle)
+
+
 class Service:
-    def __init__(self, repo, config):
+    def __init__(self, repo, config, cleanup_warnings=None):
         self.repo, self.config = repo, config
+        self.cleanup_warnings = cleanup_warnings if cleanup_warnings is not None else []
 
     def __enter__(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='api_agent_')
+        self.tmp = tempfile.TemporaryDirectory(prefix='api_agent_', ignore_cleanup_errors=True)
         work = Path(self.tmp.name)
         self.copy = work / 'repo'
         shutil.copytree(self.repo, self.copy, ignore=shutil.ignore_patterns('.git', '.venv', 'venv', 'node_modules', '__pycache__', '.pytest_cache'))
@@ -89,6 +132,12 @@ class Service:
             self.log.close()
             self.tmp.cleanup()
             raise SetupGap(f'Cannot launch configured application: {exc}') from exc
+        self.close_job = None
+        if os.name == 'nt':
+            try:
+                self.close_job = windows_job(self.proc)
+            except OSError as exc:
+                self.cleanup_warnings.append(f'Windows process ownership unavailable: {exc}')
         self.base = f'http://127.0.0.1:{port}'
         until = time.monotonic() + 12
         while time.monotonic() < until:
@@ -104,6 +153,20 @@ class Service:
         raise SetupGap('Application did not become healthy. Check its launch command and dependencies.')
 
     def __exit__(self, *args):
+        if self.close_job is not None:
+            self.close_job()
+            self.close_job = None
+            self.proc.wait(timeout=5)
+        if self.proc.poll() is None:
+            # Windows venv launchers can leave their real Python child holding files.
+            if os.name == 'nt':
+                try:
+                    result = subprocess.run(['taskkill', '/PID', str(self.proc.pid), '/T', '/F'],
+                                            capture_output=True, timeout=10)
+                    if result.returncode and self.proc.poll() is None:
+                        self.cleanup_warnings.append('Could not stop the complete application process tree.')
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    self.cleanup_warnings.append(f'Process-tree cleanup failed: {exc}')
         if self.proc.poll() is None:
             self.proc.terminate()
             try:
@@ -112,7 +175,20 @@ class Service:
                 self.proc.kill()
                 self.proc.wait()
         self.log.close()
-        self.tmp.cleanup()
+        # Brief antivirus/indexer locks must not erase already collected HTTP results.
+        target = Path(self.tmp.name).resolve()
+        if target.parent != Path(tempfile.gettempdir()).resolve() or not target.name.startswith('api_agent_'):
+            raise ValueError('Unexpected temporary cleanup path')
+        for attempt in range(5):
+            try:
+                self.tmp.cleanup()
+            except OSError:
+                pass
+            if not target.exists():
+                return
+            time.sleep(.1 * (attempt + 1))
+        message = f'Temporary files remain locked; retained at {target}. Test results are preserved.'
+        self.cleanup_warnings.append(message)
 
 
 def resolve(schema, spec):
@@ -152,17 +228,18 @@ def schema_errors(data, schema, spec, path='$'):
     return validate(data, schema, spec, path)
 
 
-def run_case(repo, config, case):
+def run_case(repo, config, case, cleanup_warnings=None):
     if case['kind'] == 'ownership':
-        return run_ownership_case(repo, config, case)
-    return run_protocol(repo, config, case, Service, request, SetupGap, redact)
+        return run_ownership_case(repo, config, case, cleanup_warnings)
+    from functools import partial
+    return run_protocol(repo, config, case, partial(Service, cleanup_warnings=cleanup_warnings), request, SetupGap, redact)
 
 
-def run_ownership_case(repo, config, case):
+def run_ownership_case(repo, config, case, cleanup_warnings=None):
     evidence = []
     if len(config.get('accounts', [])) < 2:
         raise SetupGap('Two test accounts must be configured')
-    with Service(repo, config) as service:
+    with Service(repo, config, cleanup_warnings) as service:
         tokens, identities = [], []
         for account in config['accounts'][:2]:
             auth = request(service.base, 'POST', config['auth']['path'], account)
@@ -205,12 +282,20 @@ def source_locations(repo, route):
         try:
             tree = ast.parse(path.read_text(encoding='utf-8'))
             functions = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
-            matches = []
+            scopes = []
             for node in functions:
-                if any(isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in {route, route.split('{')[0]} for n in ast.walk(node)):
-                    matches.append(node)
+                matched = False
+                for decorator in node.decorator_list:
+                    if any(isinstance(n, ast.Constant) and n.value == route for n in ast.walk(decorator)):
+                        scopes.append(node)
+                        matched = True
+                for branch in ast.walk(node):
+                    if isinstance(branch, ast.If) and any(isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in {route, route.split('{')[0]} for n in ast.walk(branch.test)):
+                        scopes.extend(branch.body)
+                        matched = True
+                if matched:
                     locations.append(f'{path.relative_to(repo).as_posix()}:{node.lineno} ({node.name})')
-            called = {n.func.id for node in matches for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+            called = {n.func.id for scope in scopes for n in ast.walk(scope) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
             for node in functions:
                 if node.name in called:
                     locations.append(f'{path.relative_to(repo).as_posix()}:{node.lineno} ({node.name}; called by route handler)')
@@ -234,7 +319,7 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None, progress=N
             raise SetupGap('No supported launch command found. Run api-inspect and supply api-agent.json or --config.')
     before = manifest(repo)
     output.mkdir(parents=True, exist_ok=True)
-    report = {'schema_version': 1, 'repository': str(repo), 'checks': [], 'setup_gaps': [], 'limitations': ['Trusted local process execution; not an OS security sandbox.', 'Ownership rules and accounts are configured by the developer.', 'Response validator supports a documented subset of JSON Schema; unsupported keywords are reported.', 'This profile does not test every route or prove the repository secure.']}
+    report = {'schema_version': 1, 'repository': str(repo), 'checks': [], 'setup_gaps': [], 'cleanup_warnings': [], 'limitations': ['Trusted local process execution; not an OS security sandbox.', 'Ownership rules and accounts are configured by the developer.', 'Response validator supports a documented subset of JSON Schema; unsupported keywords are reported.', 'This profile does not test every route or prove the repository secure.']}
     report['inspection'] = inspect_repository(repo)
     report['configuration_source'] = str(config_path) if config_path.exists() else 'inferred launch configuration'
     try:
@@ -253,7 +338,7 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None, progress=N
             cases = json.loads(Path(frozen).read_text(encoding='utf-8'))
         else:
             notify('Starting a temporary API server and discovering its OpenAPI operations...')
-            with Service(repo, config) as service:
+            with Service(repo, config, report['cleanup_warnings']) as service:
                 response = request(service.base, 'GET', config.get('openapi', '/openapi.json'))
                 if response['status'] != 200 or not isinstance(response['body'], dict):
                     raise SetupGap('OpenAPI description unavailable')
@@ -264,11 +349,15 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None, progress=N
         (output / 'test_plan.json').write_text(json.dumps(cases, indent=2), encoding='utf-8')
         shutil.copyfile(Path(__file__), output / 'replay.py')
         shutil.copyfile(Path(__file__).with_name('api_support.py'), output / 'api_support.py')
+        report['cases_generated'] = len(cases)
         notify(f'{len(cases)} cases ready. Each case runs twice in fresh application copies.')
         for index, case in enumerate(cases, 1):
             notify(f'[{index}/{len(cases)}] {case["kind"]}: {case["read"]}')
+            finding = None
+            runs = []
             try:
-                runs = [run_case(repo, config, case) for _ in range(2)]
+                for _ in range(2):
+                    runs.append(run_case(repo, config, case, report['cleanup_warnings']))
                 outcome = runs[0]['outcome'] if (runs[0]['outcome'], runs[0].get('signature')) == (runs[1]['outcome'], runs[1].get('signature')) else 'INCONCLUSIVE'
                 ownership = case['kind'] == 'ownership'
                 status = ('CONFIRMED_POLICY_VIOLATION' if ownership else 'CONFIRMED_CONTRACT_VIOLATION') if outcome == 'VIOLATION' else outcome
@@ -280,17 +369,28 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None, progress=N
                     notify('    Checking the same case against the supplied fixed revision...')
                     fixed_repo = Path(fixed).resolve()
                     fixed_before = manifest(fixed_repo)
-                    fixed_runs = [run_case(fixed_repo, config, case) for _ in range(2)]
+                    fixed_runs = [run_case(fixed_repo, config, case, report['cleanup_warnings']) for _ in range(2)]
                     finding['fixed_runs'] = fixed_runs
                     finding['fix_confirmed'] = outcome == 'VIOLATION' and all(r['outcome'] == 'PASS' for r in fixed_runs)
                     finding['fixed_source_unchanged'] = fixed_before == manifest(fixed_repo)
                 report['checks'].append(finding)
             except (SetupGap, OSError, KeyError, ValueError) as exc:
-                report['setup_gaps'].append(str(exc))
+                message = f'{case["kind"]} {case["read"]}: {exc}'
+                report['setup_gaps'].append(message)
+                if finding is None:
+                    finding = {'check': case['kind'], 'status': 'SETUP_GAP', 'policy': case['rule'],
+                               'route': case['read'], 'runs': runs, 'source_locations': [],
+                               'diagnosis': 'Case could not be completed: ' + str(exc)}
+                else:
+                    finding['fix_confirmed'] = False
+                    finding['fix_verification_gap'] = str(exc)
+                report['checks'].append(finding)
         if not cases:
             report['setup_gaps'].append('No eligible API checks could be generated; inspect coverage and configuration')
     except (SetupGap, OSError, KeyError, ValueError, subprocess.TimeoutExpired) as exc:
         report['setup_gaps'].append(str(exc))
+    report['cases_completed'] = sum(c['status'] != 'SETUP_GAP' for c in report['checks'])
+    report['cases_blocked'] = sum(c['status'] == 'SETUP_GAP' for c in report['checks'])
     notify('Checking source integrity and writing reports...')
     report['source_unchanged'] = before == manifest(repo)
     report['replay_command'] = f'"{sys.executable}" "{output / "replay.py"}" --repo "{repo}" --plan "{output / "test_plan.json"}" --output "{output.parent / (output.name + "_replay")}"'
@@ -302,7 +402,7 @@ def scan_api(repo, output, fixed=None, frozen=None, config_file=None, progress=N
     for check in report['checks']:
         if check.get('fixed_runs'):
             lines += ['## Fixed revision evidence: ' + check['route'], '', '```json', json.dumps(check['fixed_runs'], indent=2), '```', '']
-    lines += ['## Replay', '', '```', report['replay_command'], '```', '', '## Setup gaps', *report['setup_gaps'], '', '## Coverage limits', *report['limitations']]
+    lines += ['## Replay', '', '```', report['replay_command'], '```', '', '## Setup gaps', *report['setup_gaps'], '', '## Cleanup warnings (not application defects)', *report['cleanup_warnings'], '', '## Coverage limits', *report['limitations']]
     (output / 'api_report.md').write_text('\n'.join(lines), encoding='utf-8')
     return report
 

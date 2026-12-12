@@ -30,3 +30,19 @@ See `reports/api_evaluation/evaluation.json` for measured fixture results and ex
 ## Interactive presentation update
 
 Added `start.cmd`, a numbered menu, browser app launch/cleanup, full-demo progress, escaped HTML evidence, arbitrary repository prompts and saved-plan replay. `DEMO_GUIDE.md` now starts with the menu presentation sequence. Seven menu/CLI checks passed in 45.00 seconds, including real HTTP full-demo/fixed replay and server shutdown; both the launcher and no-argument module entry were also smoke-checked. No browser window was opened during automated verification.
+
+## Windows cleanup and result accounting repair ? 12 December 2026
+
+A user run generated eight cases but recorded only four checks after WinError 32 cleanup failures. The old code dropped a case if cleanup or fixed-revision execution raised before appending its result.
+
+Windows service processes now join an owned Job Object so closing it stops launched descendants; process-tree termination is a fallback. Temporary cleanup retries brief file locks. Persistent cleanup locks are reported separately and retain already collected HTTP results. This remains trusted-process lifecycle management, not an OS sandbox.
+
+Reports and the interactive summary distinguish cases generated, completed and blocked. A blocked case remains a record with a reason. Fixed-verification errors preserve the original test evidence. Source candidate mapping now limits calls to the matching route branch, so `/catalog` no longer lists unrelated `read_purchase`.
+
+Fresh live scan in `reports/cleanup_verified`: generated 8, completed 8, blocked 0, setup gaps 0, cleanup warnings 0; both expected findings and both verified fixes remain. Old report folders are historical and are not rewritten by the fix. Restart the menu before rerunning because the running Python process retains old code.
+
+Verification after the cleanup repair: 14 API, menu and cleanup regression tests passed in 98.66 seconds. Includes descendant-process shutdown, retained evidence under simulated file locks, blocked-case accounting and corrected source mapping.
+
+## Demo reset option ? 12 December 2026
+
+Added menu option 8 to stop owned browser demo servers, retry their temporary cleanup and reopen fresh app instances through options 2/3. Reports and sources are preserved. Four menu checks passed in 53.37 seconds; the full-demo test executes two consecutive original/fixed scans and checks identical case statuses, eight completed cases, zero blocked cases and no setup/cleanup warnings, followed by successful fixed replay. This establishes repeatability for unchanged authored fixtures in this environment, not immunity to future setup failures. IDs, ports, tokens and timestamps remain dynamic.
